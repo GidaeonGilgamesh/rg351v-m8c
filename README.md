@@ -1,97 +1,68 @@
-# m8 Headless for RG351 devices
+# M8 Headless on the Anbernic RG351V
 
-#### Requires M8 headless on Teensy 4.1.  See: https://github.com/DirtyWave/M8Docs/blob/main/docs/M8HeadlessSetup.md
+Maintained fork of [jasonporritt/rg351_m8c](https://github.com/jasonporritt/rg351_m8c), focused on an Anbernic RG351V running ArkOS and a USB-connected Teensy 4.1.
 
-This setup should work for a variety of rg351 devices, including the rg351m, rg351mp, and rg351v. It requires a custom firmware install. Instructions will focus on ArkOS but it may also work with 351Elec or TheRA with a few tweaks.
+This fork updates the host client from a 2022 `m8c` snapshot to **m8c 2.2.3**. Current m8c requires SDL3; because ArkOS does not package it, the included setup builds a private SDL 3.2.30 under the M8 port directory. Final RG351V ArkOS also has CMake 3.13.4, so setup installs a private CMake 3.31.8 first. It does not replace system CMake or SDL2, so EmulationStation and other ports are unaffected.
 
-Source files are included in the releases, so it may be possible to compile on desktop systems, consoles, and other devices.
+## Hardware
 
-## Thanks to lamaa for the m8c code that makes this thing work ##
-lamaa's repo is here: https://github.com/laamaa/m8c/
+- Anbernic RG351V with ArkOS
+- Teensy 4.1 (a Teensy 4.0 is not compatible)
+- A suitable microSD card in the Teensy
+- A data-capable USB-C-to-micro-USB cable or adapter
+- Wi-Fi adapter for the one-time setup/build
 
-## Download a release here
+The Teensy should be connected to the RG351V's OTG/data USB-C port. Do not use the charge-only port.
 
-https://github.com/jasonporritt/rg351_m8c/releases
+## 1. Flash the Teensy
 
-Download one of the rg351_m8c releases from the link above if you don't want to compile m8c yourself.
+Follow Dirtywave's [official headless setup guide](https://github.com/DirtyWave/M8Docs/blob/main/docs/M8HeadlessSetup.md). Download the newest stable `.hex` in [M8HeadlessFirmware/Releases](https://github.com/DirtyWave/M8HeadlessFirmware/tree/main/Releases) and flash it with TyUploader.
 
-## Setup
+Firmware is intentionally not bundled here. Dirtywave remains the authoritative source, and the newest file can change independently of this project.
 
-1. Install ArkOS following their directions. https://github.com/christianhaitian/arkos/wiki
-    - See also [ArkOS cheatsheet](https://github.com/jasonporritt/rg351_m8c/blob/master/ArkOS_cheatsheet.md)
-2. Copy the M8 folder into /roms/ports/ directory (or /roms2/ports if you're using the second SD card on an rg351mp)
-3. Put the SD card in your device and boot it up
-4. Under Ports you should now see an m8 item with a few scripts
-    - SETUP folder
-      - GAMEPAD-CONFIG -  see Features below 
-      - SETUP - will install libserialport and add your user to the proper group to interact with serial devices.
-      - SETUP_PULSE - installs pulseaudio if you prefer that audio subsystem
-      - _setup_build_tools.sh - install headers and build tools for compiling m8c
-      - _build_m8c.sh - build the binary
-    - M8 - launches m8c with cpu locked to powersave (uses alsaloop for audio) 
-    - M8_PERFORMANCE - launches m8c with cpu locked to "performance" (uses alsaloop for audio) 
-    - M8_PULSE - run m8c using pulseaudio with cpu locked to powersave
-    - M8_PULSE_PERFORMANCE - run m8c using pulseaudio with cpu locked to "performance"
-    - MIDI_CONNECT - automatically map every MIDI device onto every other MIDI device. 
-    - MIDI_DISCONNECT - disconnects all mappings on all midi devices. 
-5. Connect your device to the internet (Wifi dongle or built-in wifi). It's required for SETUP so that packages can be installed, but not for running m8c itself.
-6. Run the SETUP or SETUP_PULSE task and then reboot the device to ensure the user group changes take effect
-7. Now try running M8 or M8_PULSE. If you're lucky it'll all work!
+## 2. Install on the RG351V
 
-## Building m8c on the device
+1. Install and update ArkOS.
+2. Copy the `M8` directory from this repository to `/roms/ports/M8` on the ArkOS card.
+3. Boot the RG351V and connect it to Wi-Fi.
+4. Under **Ports > M8 > SETUP**, run `SETUP`, then `_setup_build_tools`, then `_build_m8c` in that order.
+5. Reboot. Connect the powered Teensy to the RG351V OTG port and launch `M8`.
 
-You can run the provided scripts to rebuild m8c on the device.
+Building SDL3 on the RG351V takes several minutes. Build output is shown on the device console. The normal `M8` launcher uses the powersave governor; use `M8_PERFORMANCE` if audio crackles.
 
-- `_setup_build_tools.sh` - MUST BE ONLINE to install build tools
-- `_build_m8c.sh` 
+## Controls
 
-I recommend running them in a terminal session so you can see the output, but you're welcome to try your luck from the menu.
+Current m8c defaults map the RG351V controls through SDL's gamepad layer:
 
-## Features
-### Emulation Station friendly shell scripts
-Includes scripts to run it directly from EmulationStation. 
-Currently tested in ArkOS, but should work with 351ELEC or TheRA and 
-possibly other rpi-based distributions, desktop systems, consoles, and other devices.
+| M8 action | RG351V/SDL action |
+| --- | --- |
+| Direction | D-pad |
+| Shift/Select | Select/Back |
+| Play/Start | Start |
+| Option | East face button |
+| Edit | South face button |
+| Reset display | Left stick click |
+| Quit | Right stick click |
 
-### setup/gamepad_config
-`gamepad_config` is a console based program that lets you see what joysticks 
-and game controllers are detected by SDL and configure SDL mappings. 
-In most cases, once running, the program can be controlled exclusively by the
-connected joystick/gamepad.
+ArkOS controller identifiers can differ between images. If buttons are wrong, run the tools in `Ports > M8 > SETUP > GAMEPAD-CONFIG`, or disconnect the Teensy and hold Select for about two seconds to open m8c's controller settings.
 
-Includes a config helper for m8c that will translate m8c
-button inputs to the proper values and output a snippet that can be dropped 
-in to the m8c config.ini file found in `/home/<user>/.local/share/m8c/`
+## Audio
 
-### midi_connect
-Automatically connect midi usb devices using ALSA (aconnect)
-- midi_connect.sh - automatically map every MIDI device onto every other MIDI device.
-- midi_disconnect.sh - disconnects all mappings on all midi devices.
+The standard launchers retain the original, proven ArkOS audio loopback:
 
-## Problems
+- `M8` / `M8_PERFORMANCE`: ALSA loopback
+- `M8_PULSE` / `M8_PULSE_PERFORMANCE`: PulseAudio loopback (run `SETUP_PULSE` first)
 
-### No audio
+Disable Wi-Fi after installation if it introduces bus noise. See [advanced_audio.md](advanced_audio.md) for device-level troubleshooting.
 
-The pulseaudio setup uses device numbers to avoid needing to look up device names. It has worked consistently for me but you may need to use different device numbers or names depending on your setup. You can see device names and numbers using these commands:
+## Updating this fork
 
-- sudo pulseaudio --start &
-- sudo pacmd list-sources | grep -e 'name:' -e 'index:' -e device.string
-- sudo pacmd list-sinks | grep -e 'name:' -e 'index:'
+The `M8/_m8c` submodule is pinned deliberately so releases remain reproducible. To update it, test the new m8c tag on a real RG351V before changing the pin. A current client matters because the serial/display protocol and USB handling continue to evolve with M8 firmware.
 
-Also check alsamixer settings. You may have a device muted or set to low volume.
+## Upstream projects
 
-### Audio glitches
+- [Dirtywave M8 Headless firmware](https://github.com/DirtyWave/M8HeadlessFirmware)
+- [laamaa/m8c](https://github.com/laamaa/m8c)
+- [Original RG351 integration](https://github.com/jasonporritt/rg351_m8c)
 
-Update to latest OS. In ArkOS you can do Options > Update while connected to the internet.
-
-If wifi is enabled you can sometimes hear audible wifi noise on the bus. Try disabling wifi before running m8c.
-
-Try running M8_PERFORMANCE to lock the cpu to performance mode.
-
-If the alsaloop setup (default) has audio glitches or crashes, you can use the pulseaudio variant of the commands.
-
-- Connect your device to the internet
-- Run the setup_pulse script
-- Then you can run the M8_pulse script to run M8 using the pulseaudio subsystem
-
-[Advanced Audio notes](https://github.com/jasonporritt/rg351_m8c/blob/master/advanced_audio.md)
+`m8c` is MIT-licensed. Dirtywave firmware is distributed separately under its own terms.
